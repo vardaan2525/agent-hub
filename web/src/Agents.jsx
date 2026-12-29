@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Avatar, Copy, Switch, call } from './people.jsx';
-import Programs from './Programs.jsx';
+import Programs, { Bots } from './Programs.jsx';
 
 const keyOf = (ai) => `${ai.agent ?? ''}/${ai.id}/${ai.kind === 'local' ? ai.model : ''}`;
 
@@ -223,11 +223,12 @@ export default function Agents({ chats, onConnected, onChange, onStart }) {
         {error && <p className="error" role="alert">{error}</p>}
         {!ais && !error && <p className="lead">Looking for AIs on this Mac</p>}
         {ais && groups.map(show)}
-        {ais && <Programs agents={ais.filter((ai) => ai.kind === 'a2a')} chats={chats} onAgent={done} onDisconnect={disconnect} />}
+        {ais && <Bots chats={chats} />}
         {ais && (
           <details className="more">
-            <summary>Other AIs</summary>
+            <summary>Other AIs and programs</summary>
             {more.map(show)}
+            <Programs agents={ais.filter((ai) => ai.kind === 'a2a')} onAgent={done} onDisconnect={disconnect} />
           </details>
         )}
       </main>

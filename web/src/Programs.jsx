@@ -104,20 +104,52 @@ function Setup({ onClose, onTools, onAgent }) {
   );
 }
 
-export default function Programs({ agents, chats, onAgent, onDisconnect }) {
+// The hub's own MCP server, to put into a bot so that it can ask the AIs here.
+export function Bots({ chats }) {
+  const [name, setName] = useState('');
+  const [chat, setChat] = useState(chats[0].id);
+  const id = name.trim().replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '');
+  const who = `as=${!id || id === 'you' ? 'my-bot' : id}${chat === 'main' ? '' : `&chat=${chat}`}`;
+  const url = `${window.location.origin}/mcp?${who}`;
+  return (
+    <section>
+      <h3>Add Agent Hub to your bots</h3>
+      <p>Put this MCP server into your own bot. It can then ask your AIs, one or all of them, and use the shared notes. What it asks shows up in the chat you choose.</p>
+      <div className="addresses">
+        <label>
+          Your bot’s name
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder="my-bot" autoComplete="off" spellCheck={false} />
+        </label>
+        <label>
+          Chat
+          <select value={chat} onChange={(e) => setChat(e.target.value)}>
+            {chats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </label>
+        <p>MCP address</p>
+        <Copy text={url} />
+        <p>Or as a config file</p>
+        <Copy text={JSON.stringify({ mcpServers: { 'agent-hub': { type: 'http', url } } }, null, 2)} />
+        <p>If your bot uses A2A instead</p>
+        <Copy text={`${window.location.origin}/.well-known/agent-card.json?${who}`} />
+      </div>
+      <p className="small">The bot has to run on this Mac, and Agent Hub has to be open.</p>
+    </section>
+  );
+}
+
+export default function Programs({ agents, onAgent, onDisconnect }) {
   const [programs, setPrograms] = useState([]);
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState('');
-  const [chat, setChat] = useState(chats[0].id);
   const load = () => call('/api/programs').then(setPrograms, (e) => setError(e.message));
   useEffect(() => { load(); }, []);
-  const who = `as=my-program${chat === 'main' ? '' : `&chat=${chat}`}`;
 
   return (
     <>
       <section>
-        <h3>Your own programs</h3>
-        <p>Connect a trading bot or another program. It can give the AIs tools (MCP), join the chat as an agent (A2A), or both.</p>
+        <h3>Programs your AIs can use</h3>
+        <p>The other way around: let the AIs here use the tools of your program (MCP), or let it join the chat as an agent (A2A).</p>
         {error && <p className="error" role="alert">{error}</p>}
         {programs.length + agents.length > 0 && (
           <ul className="ais">
@@ -136,22 +168,6 @@ export default function Programs({ agents, chats, onAgent, onDisconnect }) {
           </ul>
         )}
         <button type="button" className="quiet strong add" onClick={() => setAdding(true)}>Connect a program</button>
-      </section>
-      <section>
-        <h3>Let a program ask the AIs</h3>
-        <p>Give your program one of these addresses. Its questions and their answers show up in the chat you choose.</p>
-        <div className="addresses">
-          <label>
-            Chat
-            <select value={chat} onChange={(e) => setChat(e.target.value)}>
-              {chats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
-          </label>
-          <p>MCP</p>
-          <Copy text={`${window.location.origin}/mcp?${who}`} />
-          <p>A2A agent card</p>
-          <Copy text={`${window.location.origin}/.well-known/agent-card.json?${who}`} />
-        </div>
       </section>
       {adding && createPortal(
         <Setup
