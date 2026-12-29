@@ -1,6 +1,6 @@
 // Which AIs are connected, how each one starts, and where their API keys are kept.
 import { execFile, spawn } from 'node:child_process';
-import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { delimiter, dirname, isAbsolute, join } from 'node:path';
 import { chatgptAccount } from './chatgpt.mjs';
@@ -23,7 +23,10 @@ export const paths = { dir: DIR, data: DATA, home: HOME };
 writeFileSync(join(DATA, 'openclaw.json'), fill(readFileSync(join(DIR, 'connect', 'openclaw.json'), 'utf8'), paths));
 mkdirSync(join(DATA, 'codex'), { recursive: true });
 const codexSignIn = join(DATA, 'codex', 'auth.json');
-if (!lstatSync(codexSignIn, { throwIfNoEntry: false })) symlinkSync(join(HOME, '.codex', 'auth.json'), codexSignIn);
+const theirSignIn = join(HOME, '.codex', 'auth.json');
+// A link to nothing would make a new login fail.
+if (lstatSync(codexSignIn, { throwIfNoEntry: false }) && !existsSync(codexSignIn)) unlinkSync(codexSignIn);
+if (!existsSync(codexSignIn) && existsSync(theirSignIn)) symlinkSync(theirSignIn, codexSignIn);
 
 const read = () => (existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {});
 function write(connections) {
@@ -156,10 +159,11 @@ export async function connect({ id, key, model, redirect }) {
   }
 
   const bin = findBin(provider);
-  if (!bin) return { help: provider.install };
+  if (!bin) return provider.install.command && provider.signIn?.run ? { login: provider.signIn.account, install: provider.install } : { help: provider.install };
   if (provider.check) {
     const signedIn = await new Promise((done) => {
-      execFile(bin, provider.check, { env: envFor(provider), timeout: 20_000 }, (e) => done(!e));
+      // Cursor reports success even when it says that nobody is signed in.
+      execFile(bin, provider.check, { cwd: HOME, env: envFor(provider), timeout: 60_000 }, (e, out, err) => done(!e && !/not (logged|signed) in/i.test(out + err))).stdin.end();
     });
     if (!signedIn) return provider.signIn.run ? { login: provider.signIn.account } : { help: provider.signIn };
   }
@@ -167,32 +171,50 @@ export async function connect({ id, key, model, redirect }) {
   return { agent: id };
 }
 
-// Runs the AI's own login command. It opens the login page in the browser and ends when the user is done there.
+// Runs the AI's own login command, after its official installer if the program is missing.
+// The login opens a page in the browser and ends when the user is done there.
 let login;
-process.on('exit', () => login?.child.kill());
+const plain = (text) => text.replace(/\x1b\[[\d;?]*[a-z]/gi, ''); // without colours
+const endLogin = () => { try { process.kill(-login.child.pid, 'SIGTERM'); } catch { /* none, or already gone */ } };
+process.on('exit', endLogin);
 export function logIn(id) {
   const provider = Object.hasOwn(providers, id) ? providers[id] : undefined;
-  const bin = provider?.signIn?.run && findBin(provider);
-  if (!bin) throw new Error('This AI has no login page.');
-  login?.child.kill();
-  const current = { id, status: 'waiting', child: spawn(bin, provider.signIn.run, { env: envFor(provider), stdio: 'ignore', timeout: 10 * 60_000 }) };
+  if (!provider?.signIn?.run || !(findBin(provider) || provider.install?.command)) throw new Error('This AI has no login page.');
+  endLogin();
+  const current = { id, status: 'waiting' };
   login = current;
-  const fail = (error) => Object.assign(current, { status: 'failed', error });
-  current.child.on('error', (e) => fail(e.message));
-  current.child.on('exit', async (code) => {
-    if (code) return fail('The login did not finish. Try again.');
-    try {
-      const { agent } = await connect({ id });
-      if (agent) current.status = 'done';
-      else fail('The login did not finish. Try again.');
-    } catch (e) {
-      fail(e.message);
-    }
+  const run = (status, what, cmd, args) => new Promise((resolve, reject) => {
+    if (login !== current) return reject(new Error('Stopped.'));
+    let said = '';
+    const child = spawn(cmd, args, { cwd: HOME, env: envFor(provider), detached: true, stdio: ['ignore', 'pipe', 'pipe'], timeout: 10 * 60_000 });
+    Object.assign(current, { status, child });
+    for (const stream of [child.stdout, child.stderr]) stream.setEncoding('utf8').on('data', (d) => { said = (said + d).slice(-8000);
+      // For when the browser does not open by itself. A page that ends with a code to paste is no use here.
+      if (status !== 'waiting') return;
+      const known = current.link;
+      current.link = /paste code/i.test(said) ? undefined : plain(said).match(/https:\/\/\S+(?=\s)/)?.[0];
+      if (/open this url/i.test(said) && current.link && !known) spawn('open', [current.link], { stdio: 'ignore' }).on('error', () => {});
+    });
+    child.on('error', reject);
+    child.on('exit', (code) => {
+      if (code === 0) return resolve();
+      // What the program said, without links and anything that could be a code or token.
+      const why = plain(said).replace(/https?:\S+|[\w-]{25,}/g, '').trim().split('\n').slice(-3).join(' ').slice(-300);
+      reject(new Error(`${what} did not finish. Try again.${why ? ` ${provider.name} said: ${why}` : ''}`));
+    });
   });
+  (async () => {
+    if (!findBin(provider)) await run('installing', 'The installation', '/bin/bash', ['-o', 'pipefail', '-c', provider.install.command]);
+    const bin = findBin(provider);
+    if (!bin) throw new Error(`${provider.name} was installed, but Agent Hub cannot find it. Quit and reopen Agent Hub, then try again.`);
+    await run('waiting', 'The login', bin, provider.signIn.run);
+    if (!(await connect({ id })).agent) throw new Error('The login did not finish. Try again.');
+    current.status = 'done';
+  })().catch((e) => Object.assign(current, { status: 'failed', error: e.message }));
 }
 export function signInStatus(id) {
   if (providers[id]?.auth) return chatgpt.status();
-  return login?.id === id ? { status: login.status, error: login.error } : {};
+  return login?.id === id ? { status: login.status, error: login.error, link: login.link } : {};
 }
 
 // The browser comes back here after the user signed in to ChatGPT.

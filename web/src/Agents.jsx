@@ -108,17 +108,19 @@ function Setup({ ai, help, onClose, onDone, onRetry }) {
 }
 
 // The user signs in on the company's own page. This waits until the browser is done.
-function SignIn({ ai, address, login, onClose, onDone }) {
+function SignIn({ ai, address, login, install, onClose, onDone }) {
   const box = useRef(null);
   const [error, setError] = useState('');
   const [opened, setOpened] = useState(false);
+  const [now, setNow] = useState({});
   useEffect(() => { box.current.showModal(); }, []);
   useEffect(() => {
     if (!opened || error) return undefined;
     const timer = setInterval(async () => {
-      const now = await call(`/api/signin?id=${ai.id}`).catch((e) => ({ status: 'failed', error: e.message }));
-      if (now.status === 'done') onDone(ai.id);
-      if (now.status === 'failed') setError(now.error);
+      const answer = await call(`/api/signin?id=${ai.id}`).catch((e) => ({ status: 'failed', error: e.message }));
+      setNow(answer);
+      if (answer.status === 'done') onDone(ai.id);
+      if (answer.status === 'failed') setError(answer.error);
     }, 1500);
     return () => clearInterval(timer);
   });
@@ -136,13 +138,15 @@ function SignIn({ ai, address, login, onClose, onDone }) {
       <form method="dialog">
         <Avatar logo={ai.logo} name={ai.name} size={56} />
         <h2 id="signin-title">Use your {ai.name} plan</h2>
-        <p>Log in with your {login ?? ai.name} account in the browser and allow {login ? ai.link : 'Agent Hub'} to use your plan. You do not need an API key.</p>
-        <p className="small">Replies count towards your plan’s limits. {login ? `The page names ${ai.link}, because Agent Hub works through it.` : `Agent Hub cannot see your ${ai.name} chats or memories.`}</p>
-        {opened && !error && <p role="status">Waiting for you to finish in the browser</p>}
+        <p>Log in with your {login ?? ai.name} account in the browser and allow {login ? ai.link ?? ai.name : 'Agent Hub'} to use your plan. You do not need an API key.</p>
+        <p className="small">Replies count towards your plan’s limits. {login ? `The page names ${ai.link ?? ai.name}, because Agent Hub works through it.` : `Agent Hub cannot see your ${ai.name} chats or memories.`}</p>
+        {install && <p className="small">This first installs {ai.link ?? ai.name} from its <a href={install.url} target="_blank" rel="noreferrer">official website</a>. It can take a few minutes.</p>}
+        {opened && !error && <p role="status">{now.status === 'installing' ? `Installing ${ai.link ?? ai.name}` : 'Waiting for you to finish in the browser'}</p>}
+        {opened && !error && now.link && <p className="small">Did no page open? <a href={now.link} target="_blank" rel="noreferrer">Open the login page</a></p>}
         {error && <p className="error" role="alert">{error}</p>}
         <div className="actions">
           <button type="submit" className="quiet">Cancel</button>
-          {login && <button type="button" className="main" disabled={opened && !error} onClick={start}>Continue with {login}</button>}
+          {login && <button type="button" className="main" disabled={opened && !error} onClick={start}>{install ? 'Install and continue' : `Continue with ${login}`}</button>}
           {address && !error && <a className="main" href={address} target="_blank" rel="noreferrer" onClick={() => setOpened(true)}>Continue with {ai.name}</a>}
         </div>
       </form>
@@ -171,7 +175,7 @@ export default function Agents({ chats, onConnected, onChange, onStart }) {
     try {
       const result = await call('/api/connect', { id: ai.id, model: ai.model });
       if (result.agent) done(result.agent);
-      else if (result.signIn || result.login) setSetup({ ai, address: result.signIn, login: result.login });
+      else if (result.signIn || result.login) setSetup({ ai, address: result.signIn, login: result.login, install: result.install });
       else setSetup({ ai, help: result.help });
     } catch (e) {
       setError(e.message);
@@ -194,13 +198,13 @@ export default function Agents({ chats, onConnected, onChange, onStart }) {
 
   const groups = [
     ['Your plans', 'Connect with the plan you already have, no API key needed. Replies count towards that plan’s limits.', (ai) => ai.plan],
+    ['Sign in with your account', 'No API key needed. Agent Hub installs what is missing.', (ai) => !ai.plan && !ai.agent && ai.kind === 'app'],
     ['Also connected', '', (ai) => !ai.plan && ai.agent && ai.kind !== 'a2a'],
   ];
   const more = [
-    ['Ready on this Mac', 'These use a sign-in you already have, or run here for free.', (ai) => ['app', 'local'].includes(ai.kind) && ai.found],
+    ['Ready on this Mac', 'These run here for free.', (ai) => ai.kind === 'local'],
     ['With an API key', 'Paste a key from the company’s website. It is billed by use, apart from your plans.', (ai) => ai.kind === 'key'],
-    ['Not installed yet', 'Install one, then connect it.', (ai) => ai.kind === 'app' && !ai.found],
-  ].map(([title, note, match]) => [title, note, (ai) => !ai.plan && !ai.agent && match(ai)]);
+      ].map(([title, note, match]) => [title, note, (ai) => !ai.plan && !ai.agent && match(ai)]);
   const show = ([title, note, match]) => {
     const list = ais.filter(match);
     return list.length > 0 && (

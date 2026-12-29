@@ -197,6 +197,15 @@ before(async () => {
       // Fails the first time, as when the page is closed.
       signIn: { account: 'Web', run: ['-e', 'const [f] = process.argv.slice(1); if (fs.existsSync(f + "-1")) fs.writeFileSync(f, ""); else { fs.writeFileSync(f + "-1", ""); process.exit(1); }', join(dir, 'logged-in')] },
     },
+    installs: {
+      name: 'Installs', about: 'not here yet', logo: 'x', bins: [join(dir, 'tool')], cmd: ['{bin}'], signIn: { account: 'Web', run: ['login'] },
+      // Fails the first time, as without internet.
+      install: { command: `cd '${dir}'; [ -f tried ] || { touch tried; echo no internet >&2; exit 3; }; printf '#!/bin/sh\\necho ready' > tool; chmod +x tool` },
+    },
+    halfway: {
+      name: 'Halfway', about: 'exits with success while signed out', logo: 'x', bins: ['sh'], check: ['-c', 'echo Not logged in'], cmd: ['{bin}'],
+      signIn: { account: 'Web', run: ['-c', 'echo "Open https://example.com/login?a=1 now"; sleep 5'] },
+    },
     signedout: { name: 'Signed out', about: 'no login', logo: 'x', bins: ['false'], check: [], signIn: { text: 'Sign in' }, cmd: ['{bin}'] },
   }));
   hub = spawn('node', [join(import.meta.dirname, 'hub.mjs')], {
@@ -449,6 +458,35 @@ test('automation: a new message from you steers it', async () => {
   assert.ok(s.automation);
   await post('/api/automation', { on: false });
   await automationOver();
+});
+
+test('a missing program is installed first, and a failure says why', async () => {
+  only('hello');
+  const ended = async () => {
+    for (let i = 0; i < 50; i++) {
+      const now = await (await fetch(`${BASE}/api/signin?id=installs`)).json();
+      if (['done', 'failed'].includes(now.status)) return now;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+  };
+  assert.equal((await post('/api/connect', { id: 'installs' })).login, 'Web');
+  await post('/api/login', { id: 'installs' });
+  assert.match((await ended()).error, /installation did not finish.*no internet/);
+  await post('/api/login', { id: 'installs' });
+  assert.equal((await ended()).status, 'done');
+  assert.equal((await askAndWait('installs')).text, 'ready');
+  only(...Object.keys(agents).filter((name) => name !== 'linked'));
+});
+
+test('a program that only says it is signed out is not connected, and its login link is shown', async () => {
+  assert.deepEqual(await post('/api/connect', { id: 'halfway' }), { login: 'Web' });
+  await post('/api/login', { id: 'halfway' });
+  let now = {};
+  for (let i = 0; i < 40 && !now.link; i++) {
+    await new Promise((r) => setTimeout(r, 100));
+    now = await (await fetch(`${BASE}/api/signin?id=halfway`)).json();
+  }
+  assert.deepEqual(now, { status: 'waiting', link: 'https://example.com/login?a=1' });
 });
 
 test('the hub is added to an app and taken out again, also when you disconnect', async () => {

@@ -24,9 +24,9 @@ To remove it, delete the app and `~/Library/Application Support/Agent Hub`. Firs
 
 ## Connect
 
-On the **Agents** page, press Connect. **Your plans** lists the three that use a plan you already have: Claude (Claude Code), ChatGPT and Gemini (Antigravity). ChatGPT opens OpenAI's own sign-in page in the browser. The sign-in is kept in `chatgpt.json` in the app's data folder, readable only by you; Agent Hub cannot see your ChatGPT chats or memories. Codex is a separate coding agent on the same plan. The rest are under **Other AIs and programs**. Models in Ollama run without a key. Most others, OpenRouter included, need an API key, which is kept in the Mac Keychain.
+On the **Agents** page, press Connect. **Your plans** lists the three that use a plan you already have: Claude (Claude Code), ChatGPT and Gemini (Antigravity). ChatGPT opens OpenAI's own sign-in page in the browser. The sign-in is kept in `chatgpt.json` in the app's data folder, readable only by you; Agent Hub cannot see your ChatGPT chats or memories. Under **Sign in with your account** are Codex, Cursor, Copilot, Grok Build and OpenClaw, also without a key. If an AI needs its company's own program, Agent Hub installs it from the company's website when you press **Install and continue**, then opens the login page. OpenClaw you install and set up yourself. The rest are under **Other AIs and programs**. Models in Ollama run without a key. Most others, OpenRouter included, need an API key, which is kept in the Mac Keychain.
 
-Grok can join in two ways: **Grok** with an API key, or **Grok Build** with your Grok sign-in (install it first). **Muse** is Meta's models with a key from [dev.meta.ai](https://dev.meta.ai).
+Grok can join in two ways: **Grok** with an API key, or **Grok Build** with your Grok sign-in. **Muse** is Meta's models with a key from [dev.meta.ai](https://dev.meta.ai).
 
 The personal assistants (Meta's Muse app, Claude Duet, Grok Bot and ChatGPT's dots) cannot join, as of December 2026. They run on their company's servers, and none has a documented way for a program on this Mac to send them a message and get the answer back.
 
