@@ -80,3 +80,10 @@ Chats and notes are in `~/Library/Application Support/Agent Hub`.
 ```bash
 node --test
 ```
+
+## Licence
+
+The code is under the [MIT licence](LICENSE), except for these parts made by others:
+
+- `web/src/reactbits/`: components from [React Bits](https://reactbits.dev) by David Haz, under [their licence](web/src/reactbits/LICENSE.md). It does not allow selling or passing on the components on their own.
+- `web/public/logos/`: icons from [Lobe Icons](https://github.com/lobehub/lobe-icons), under [their MIT licence](web/public/logos/LICENSE). The logos are trademarks of their companies and are here only to show which AI is which. Agent Hub is not made or endorsed by them.
