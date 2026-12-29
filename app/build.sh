@@ -22,13 +22,9 @@ mv "$res/hub/web/dist/.vite/license.md" "$res/licenses/Page.md"
 
 swiftc -O -swift-version 5 -target "$(uname -m)-apple-macos14.0" app/main.swift -o "$app/Contents/MacOS/Agent Hub"
 
-icons=$(mktemp -d)/AppIcon.iconset
-mkdir "$icons"
-for size in 16 32 128 256 512; do
-  sips -s format png -z $size $size app/icon.svg --out "$icons/icon_${size}x$size.png" >/dev/null
-  sips -s format png -z $((size * 2)) $((size * 2)) app/icon.svg --out "$icons/icon_${size}x$size@2x.png" >/dev/null
-done
-iconutil -c icns "$icons" -o "$res/AppIcon.icns"
+# Made from AppIcon.icon with the full Xcode; after changing it run:
+# xcrun actool app/icon/AppIcon.icon --compile app/icon --app-icon AppIcon --platform macosx --minimum-deployment-target 14.0 --output-partial-info-plist /dev/null
+cp app/icon/Assets.car app/icon/AppIcon.icns "$res/"
 
 cat > "$app/Contents/Info.plist" <<'P'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -38,6 +34,7 @@ cat > "$app/Contents/Info.plist" <<'P'
   <key>CFBundleIdentifier</key><string>local.agent-hub</string>
   <key>CFBundleExecutable</key><string>Agent Hub</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
+  <key>CFBundleIconName</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>1.0</string>
   <key>CFBundleVersion</key><string>1</string>
