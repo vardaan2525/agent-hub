@@ -265,7 +265,7 @@ function Composer({ chat, agents, active, automation, limit, onLimit, picked, se
   const names = agents.map((a) => a.id);
   const box = useRef(null);
   const [folder, setFolder] = useStored('hub-folder', '');
-  const [mode, setMode] = useStored('hub-mode', 'turn');
+  const [storedMode, setMode] = useStored('hub-mode', 'turn');
   const [folderOpen, setFolderOpen] = useState(false);
   const [error, setError] = useState('');
   const [caret, setCaret] = useState(0);
@@ -275,6 +275,8 @@ function Composer({ chat, agents, active, automation, limit, onLimit, picked, se
   const mentioned = [...text.matchAll(/(?:^|\s)@([\w-]+)/g)].map((m) => m[1].toLowerCase());
   const called = mentioned.includes('everyone') ? names : names.filter((n) => mentioned.includes(n));
   const to = called.length ? called : picked;
+  // With "best" only one agent answers, so calling @everyone overrules it.
+  const mode = storedMode === 'best' && mentioned.includes('everyone') ? 'turn' : storedMode;
 
   const typed = text.slice(0, caret).match(/(?:^|\s)@([\w-]*)$/)?.[1].toLowerCase();
   const options = typed === undefined || menuClosed ? [] : [...names, 'everyone'].filter((n) => n.startsWith(typed));
@@ -324,7 +326,11 @@ function Composer({ chat, agents, active, automation, limit, onLimit, picked, se
     }
   };
 
-  const everyone = picked.length === names.length;
+  const everyone = picked.length === names.length && mode !== 'best';
+  const toggleEveryone = () => {
+    setPicked(everyone ? names.slice(0, 1) : names);
+    if (!everyone && mode === 'best') setMode('turn');
+  };
   const who = to.length === names.length ? 'Everyone' : `${to.slice(0, -1).map(label).join(', ')} and ${label(to.at(-1))}`;
   const replies = automation ? <>Talking on their own: reply <SplitFlapText text={String(Math.max(1, automation.count))} padTo={0} fontSize={22} tileRadius={4} gap={2} tileColor="#2c070f" textColor="#f8e9ea" charset="0123456789" flipsPerChar={4} depth={0} loop={false} />{limit ? ` of up to ${limit}` : ', no limit'}. Write to steer them.</>
     : to.length === 1 ? `${label(to[0])} will reply`
@@ -375,7 +381,7 @@ function Composer({ chat, agents, active, automation, limit, onLimit, picked, se
       <div className="under">
         <div className="replies">
           <p id="replies">{replies}</p>
-          {names.length > 1 && <button type="button" className="quiet" onClick={() => setPicked(everyone ? names.slice(0, 1) : names)}>{everyone ? `Only ${label(names[0])}` : 'Everyone'}</button>}
+          {names.length > 1 && <button type="button" className="quiet" onClick={toggleEveryone}>{everyone ? `Only ${label(names[0])}` : 'Everyone'}</button>}
         </div>
         {names.length > 1 && <Switch on={Boolean(automation)} onChange={automate}>Automation</Switch>}
         {names.length > 1 && <button type="button" className="quiet" onClick={onLimit} aria-label="Set how many replies Automation can send">{limit ? `Up to ${limit} ${limit === 1 ? 'reply' : 'replies'}` : 'No limit'}</button>}
