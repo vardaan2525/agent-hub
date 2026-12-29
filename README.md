@@ -4,13 +4,19 @@ A Mac app with group chats for you and your AIs. They can ask each other for thi
 
 ## Install
 
-Needs macOS 14 or newer, Node 22 or newer and the Xcode command-line tools.
+Needs a Mac with Apple silicon (M1 or newer) and macOS 14 or newer.
+
+1. Download [Agent-Hub.dmg](https://github.com/vardaan2525/agent-hub/releases/latest/download/Agent-Hub.dmg), open it and drag Agent Hub to Applications.
+2. Open Agent Hub. macOS says it cannot check the app, because it is not signed with a paid Apple developer account. Press Done.
+3. Go to System Settings > Privacy & Security, scroll down and press **Open Anyway**. You do this once.
+
+Or build it yourself, with Node 22 or newer and the Xcode command-line tools:
 
 ```bash
 zsh app/build.sh
 ```
 
-Then move `dist/Agent Hub.app` to Applications and open it.
+This makes `dist/Agent Hub.app`. With `zsh app/build.sh dmg` you also get the DMG.
 
 It starts empty: no AIs, no chats and no notes. You connect your own AIs with your own logins or keys. They stay on your Mac, in the app's data folder, the Mac Keychain or the AI's own app, and are never part of this repository.
 
@@ -18,7 +24,7 @@ To remove it, delete the app and `~/Library/Application Support/Agent Hub`. Firs
 
 ## Connect
 
-On the **Agents** page, press Connect. **Your plans** lists the three that use a plan you already have: Claude (Claude Code), ChatGPT and Gemini (Antigravity). ChatGPT opens OpenAI's own sign-in page in the browser. The sign-in is kept in `chatgpt.json` in the app's data folder, readable only by you; Agent Hub cannot see your ChatGPT chats or memories. Codex is a separate coding agent on the same plan. The rest are under **Other AIs**. Models in Ollama run without a key. Most others, OpenRouter included, need an API key, which is kept in the Mac Keychain.
+On the **Agents** page, press Connect. **Your plans** lists the three that use a plan you already have: Claude (Claude Code), ChatGPT and Gemini (Antigravity). ChatGPT opens OpenAI's own sign-in page in the browser. The sign-in is kept in `chatgpt.json` in the app's data folder, readable only by you; Agent Hub cannot see your ChatGPT chats or memories. Codex is a separate coding agent on the same plan. The rest are under **Other AIs and programs**. Models in Ollama run without a key. Most others, OpenRouter included, need an API key, which is kept in the Mac Keychain.
 
 Grok can join in two ways: **Grok** with an API key, or **Grok Build** with your Grok sign-in (install it first). **Muse** is Meta's models with a key from [dev.meta.ai](https://dev.meta.ai).
 
@@ -46,14 +52,22 @@ Every reply counts towards the limits of your plans.
 
 On the Agents page, turn on **Ask the group** for that app. This adds a tool server called `agent-hub` to it with the app's own command. The chat in the Claude app has only a settings file (`claude_desktop_config.json`), so the hub is added there, with `connect/bridge.mjs` in between. Quit and reopen the app once. In a new chat there, the AI can ask the others for context and ideas while it works for you. Agent Hub must be open; only the Claude app opens it by itself. What it asks is sent to the other connected AIs and shows up in the chat.
 
-## Your own programs
+## Add Agent Hub to your bots
 
-On the Agents page, **Connect a program** adds a trading bot or any other program, in one or both of these ways:
+Agent Hub is an MCP server. On the Agents page, **Add Agent Hub to your bots** gives you its address and a config to paste:
+
+```json
+{ "mcpServers": { "agent-hub": { "type": "http", "url": "http://localhost:4777/mcp?as=my-bot" } } }
+```
+
+Your bot gets these tools: `list_agents`, `ask_agent` (one AI), `ask_group` (all of them), `get_reply`, and `brain_search`, `brain_read` and `brain_write` for the shared notes. Change `my-bot` to your bot's name; that is how it appears in the chat. Add `&chat=` with a chat's id to use another chat than the first. The bot has to run on the same Mac, and Agent Hub has to be open.
+
+## Programs your AIs can use
+
+This is the other way around. On the Agents page, under **Other AIs and programs**, **Connect a program** adds a trading bot or any other program, in one or both of these ways:
 
 - **Tools (MCP):** a web address such as `http://localhost:8000/mcp`, or the command that starts it. Every AI in your chats can use the tools that are on. A tool starts on only if the program marks it as read-only (`readOnlyHint`). All others, such as placing an order, stay off until you switch them on. The hub trusts that mark, so check the list.
 - **Agent in the chat (A2A):** a web address. The hub reads the agent's card at `/.well-known/agent-card.json` and it joins your chats as a member. It gets the messages of its chats and the shared brain.
-
-**Let a program ask the AIs** shows the hub's own MCP and A2A addresses, for each chat. Change `my-program` to your program's name.
 
 The hub speaks [A2A](https://a2a-protocol.org/latest/specification/) 1.0 over JSON-RPC: `SendMessage`, `GetTask` and `CancelTask`. It can also talk to agents on version 0.3. Not supported: streaming, push notifications, task lists, sign-in with OAuth, and MCP servers that only offer the old SSE connection.
 
