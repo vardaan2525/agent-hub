@@ -1,0 +1,1 @@
+{"mcpServers":{"hub":{"command":"node","args":["-e","require('readline').createInterface({ input: process.stdin }).on('line', async (line) => { const res = await fetch(process.env.HUB_URL, { method: 'POST', body: line }); const text = await res.text(); if (text) console.log(text); })"]}}}
