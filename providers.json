@@ -1,0 +1,91 @@
+{
+  "claude": {
+    "plan": "Claude", "name": "Claude", "logo": "claude", "about": "Anthropic. Careful coding, reviews, writing and planning.",
+    "link": { "app": "Claude Code", "from": "the Claude app and Claude Code", "config": "{home}/Library/Application Support/Claude/claude_desktop_config.json", "add": ["mcp", "add", "--transport", "http", "--scope", "user", "agent-hub", "{hub}"], "remove": ["mcp", "remove", "--scope", "user", "agent-hub"] },
+    "bins": ["claude", "{home}/.local/bin/claude"],
+    "check": ["auth", "status"],
+    "signIn": { "account": "Claude", "run": ["auth", "login"] },
+    "install": { "text": "Install Claude Code, then come back:", "command": "curl -fsSL https://claude.ai/install.sh | bash", "url": "https://claude.com/claude-code" },
+    "cmd": ["{bin}", "-p", "{prompt}", "--permission-prompts", "none", "--setting-sources", "",
+      "--strict-mcp-config", "--mcp-config", { "mcpServers": { "hub": { "type": "http", "url": "{hub}" } } },
+      "--allowedTools", "mcp__hub,WebSearch"]
+  },
+  "chatgpt": {
+    "plan": "ChatGPT", "name": "ChatGPT", "logo": "openai", "about": "OpenAI. Questions, ideas, writing and explaining things.",
+    "auth": "https://auth.openai.com", "api": "https://api.openai.com/v1", "usage": "https://chatgpt.com/settings/usage",
+    "bins": ["/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex"],
+    "link": { "from": "the ChatGPT app", "add": ["mcp", "add", "agent-hub", "--url", "{hub}"], "remove": ["mcp", "remove", "agent-hub"] }
+  },
+  "codex": {
+    "name": "Codex", "logo": "codex", "about": "OpenAI's coding agent, with your ChatGPT plan. Coding, debugging and second opinions.",
+    "link": { "app": "Codex", "add": ["mcp", "add", "agent-hub", "--url", "{hub}"], "remove": ["mcp", "remove", "agent-hub"] },
+    "bins": ["/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex", "codex"],
+    "check": ["login", "status"],
+    "signIn": { "text": "Open ChatGPT, sign in to Codex there, then connect again.", "command": "codex login" },
+    "install": { "text": "Install the ChatGPT app, which includes Codex, then come back.", "url": "https://chatgpt.com/download" },
+    "env": { "CODEX_HOME": "{data}/codex" },
+    "cmd": ["{bin}", "exec", "--skip-git-repo-check", "-s", "read-only",
+      "-c", "mcp_servers.hub.url=\"{hub}\"",
+      "-c", "mcp_servers.hub.default_tools_approval_mode=\"approve\"",
+      "{prompt}"]
+  },
+  "gemini": {
+    "plan": "Gemini", "check": ["models"],
+    "name": "Gemini", "logo": "gemini", "about": "Google. Long documents, research and broad knowledge, through Antigravity.",
+    "link": { "app": "Antigravity", "add": ["mcp", "add", "--type", "http", "agent-hub", "{hub}"], "remove": ["mcp", "remove", "agent-hub"] },
+    "bins": ["agy", "{home}/.local/bin/agy"],
+    "signIn": { "account": "Google", "run": ["login"] },
+    "install": { "text": "Install Google Antigravity's command-line tool, then come back.", "url": "https://antigravity.google" },
+    "cmd": ["/usr/bin/sandbox-exec", "-p", "(version 1)(allow default)(deny file-read* (literal \"{home}/.gemini/GEMINI.md\") (literal \"{home}/.gemini/AGENTS.md\") (literal \"{home}/.gemini/config/GEMINI.md\") (literal \"{home}/.gemini/config/AGENTS.md\"))",
+      "{bin}", "--no-server", "--mode", "plan", "--add-dir", "{dir}/connect/antigravity",
+      "--settings", { "permissions": { "allow": ["read_file(*)", "mcp(hub_hub/*)"], "deny": ["mcp(agent-hub/*)", "command(*)", "read_url(*)"] } },
+      "-p", "{prompt}"]
+  },
+  "openclaw": {
+    "name": "OpenClaw", "logo": "openclaw", "about": "Your personal assistant, with its own memory and skills.",
+    "bins": ["openclaw", "{home}/.openclaw/bin/openclaw"],
+    "install": { "text": "Install and set up OpenClaw, then come back.", "url": "https://openclaw.ai" },
+    "oneAtATime": true,
+    "env": { "OPENCLAW_CONFIG_PATH": "{data}/openclaw.json", "OPENCLAW_INCLUDE_ROOTS": "{home}/.openclaw" },
+    "cmd": ["{bin}", "--log-level", "silent", "agent", "--local", "--agent", "main", "--session-id", "{id}", "-m", "{prompt}"]
+  },
+  "cursor": {
+    "name": "Cursor", "logo": "cursor", "about": "Cursor's coding agent, with your Cursor plan.",
+    "bins": ["cursor-agent", "{home}/.local/bin/cursor-agent"],
+    "check": ["status"],
+    "signIn": { "text": "Sign in to Cursor's agent in Terminal, then connect again:", "command": "cursor-agent login" },
+    "install": { "text": "Install Cursor's command-line agent, then come back:", "command": "curl https://cursor.com/install -fsS | bash", "url": "https://cursor.com/cli" },
+    "noTools": true,
+    "cmd": ["{bin}", "-p", "--mode", "ask", "{prompt}"]
+  },
+  "copilot": {
+    "name": "Copilot", "logo": "githubcopilot", "about": "GitHub Copilot. Coding help, with your GitHub plan.",
+    "bins": ["copilot"],
+    "signIn": { "text": "Sign in to Copilot in Terminal, then try again:", "command": "copilot login" },
+    "install": { "text": "Install GitHub Copilot CLI, then come back:", "command": "npm install -g @github/copilot", "url": "https://github.com/features/copilot/cli" },
+    "noTools": true,
+    "cmd": ["{bin}", "-p", "{prompt}", "-s", "--no-ask-user", "--deny-tool=write, shell"]
+  },
+  "grok-build": {
+    "name": "Grok Build", "logo": "grok", "about": "xAI's Grok, with your Grok sign-in instead of a key.",
+    "bins": ["grok", "{home}/.local/bin/grok", "{home}/.grok/bin/grok"],
+    "signIn": { "text": "Sign in to Grok in Terminal, then try again:", "command": "grok login" },
+    "install": { "text": "Install Grok Build, then come back:", "command": "curl -fsSL https://x.ai/cli/unified/install.sh | bash", "url": "https://docs.grok.com/build/overview" },
+    "noTools": true,
+    "cmd": ["{bin}", "--no-auto-update", "--permission-mode", "dontAsk", "--sandbox", "strict", "-p", "{prompt}"]
+  },
+  "openai": { "name": "OpenAI API", "logo": "openai", "about": "OpenAI's models. Good all-rounder.", "api": "https://api.openai.com/v1", "keyUrl": "https://platform.openai.com/api-keys" },
+  "grok": { "name": "Grok", "logo": "grok", "about": "xAI. Direct answers and current events.", "api": "https://api.x.ai/v1", "keyUrl": "https://console.x.ai" },
+  "muse": { "name": "Muse", "logo": "muse", "about": "Meta's Muse models. Coding, planning and agent work.", "api": "https://api.meta.ai/v1", "keyUrl": "https://dev.meta.ai" },
+  "deepseek": { "name": "DeepSeek", "logo": "deepseek", "about": "Strong at maths, code and reasoning.", "api": "https://api.deepseek.com", "keyUrl": "https://platform.deepseek.com/api_keys" },
+  "perplexity": { "name": "Perplexity", "logo": "perplexity", "about": "Searches the web and answers from it.", "api": "https://api.perplexity.ai", "models": "https://api.perplexity.ai/v1/models", "noTools": true, "keyUrl": "https://www.perplexity.ai/settings/api" },
+  "mistral": { "name": "Mistral", "logo": "mistral", "about": "Fast European models for writing and code.", "api": "https://api.mistral.ai/v1", "keyUrl": "https://console.mistral.ai/api-keys" },
+  "kimi": { "name": "Kimi", "logo": "kimi", "about": "Moonshot AI. Long documents and agent work.", "api": "https://api.moonshot.ai/v1", "keyUrl": "https://platform.moonshot.ai/console/api-keys" },
+  "qwen": { "name": "Qwen", "logo": "qwen", "about": "Alibaba's models, on their servers.", "api": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1", "keyUrl": "https://modelstudio.console.alibabacloud.com" },
+  "glm": { "name": "GLM", "logo": "zai", "about": "Z.ai. Code and long tasks.", "api": "https://api.z.ai/api/paas/v4", "keyUrl": "https://z.ai/manage-apikey/apikey-list" },
+  "minimax": { "name": "MiniMax", "logo": "minimax", "about": "Chat, stories and agent work.", "api": "https://api.minimax.io/v1", "keyUrl": "https://platform.minimax.io" },
+  "cohere": { "name": "Cohere", "logo": "cohere", "about": "Business writing and many languages.", "api": "https://api.cohere.ai/compatibility/v1", "keyUrl": "https://dashboard.cohere.com/api-keys" },
+  "groq": { "name": "Groq", "logo": "groq", "about": "Open models such as Llama, answered very fast.", "api": "https://api.groq.com/openai/v1", "keyUrl": "https://console.groq.com/keys" },
+  "openrouter": { "name": "OpenRouter", "logo": "openrouter", "about": "One key for hundreds of models from every company.", "api": "https://openrouter.ai/api/v1", "verify": "https://openrouter.ai/api/v1/key", "keyUrl": "https://openrouter.ai/keys" },
+  "ollama": { "name": "Ollama", "logo": "ollama", "about": "Models that run on this Mac.", "api": "http://127.0.0.1:11434/v1", "local": true }
+}
