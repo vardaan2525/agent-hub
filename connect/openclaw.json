@@ -1,0 +1,5 @@
+{
+  "$include": "{home}/.openclaw/openclaw.json",
+  "mcp": { "servers": { "hub": { "url": "${HUB_URL}", "transport": "streamable-http" } } },
+  "tools": { "deny": ["exec", "process", "write", "edit", "apply_patch", "message", "cron", "gateway", "nodes", "browser"] }
+}
